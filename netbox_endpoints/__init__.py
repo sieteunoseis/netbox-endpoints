@@ -8,7 +8,7 @@ traditional Device model (no rack location, dynamic IPs, etc.).
 
 from netbox.plugins import PluginConfig
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 
 class EndpointsConfig(PluginConfig):
@@ -21,7 +21,7 @@ class EndpointsConfig(PluginConfig):
     author = "Jeremy Worden"
     author_email = "jeremy.worden@gmail.com"
     base_url = "endpoints"
-    min_version = "4.0.0"
+    min_version = "4.7.6"
     max_version = "5.99"
 
     # Required settings

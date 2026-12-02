@@ -42,7 +42,7 @@ class EndpointTypeView(generic.ObjectView):
 
     def get_extra_context(self, request, instance):
         endpoints = Endpoint.objects.filter(endpoint_type=instance)
-        endpoints_table = EndpointTable(endpoints, user=request.user)
+        endpoints_table = EndpointTable(endpoints)
         endpoints_table.configure(request)
 
         return {
