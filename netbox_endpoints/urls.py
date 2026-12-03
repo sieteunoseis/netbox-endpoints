@@ -70,6 +70,11 @@ urlpatterns = [
         name="endpoint_list",
     ),
     path(
+        "import/vocera/",
+        views.VoceraImportView.as_view(),
+        name="endpoint_vocera_import",
+    ),
+    path(
         "add/",
         views.EndpointEditView.as_view(),
         name="endpoint_add",

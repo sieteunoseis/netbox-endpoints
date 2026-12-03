@@ -299,3 +299,33 @@ class EndpointBulkEditForm(NetBoxModelBulkEditForm):
         "description",
         "comments",
     ]
+
+
+class VoceraImportForm(forms.Form):
+    """Upload form for a Vocera device export (CSV, header optional)."""
+
+    csv_file = forms.FileField(
+        label="Vocera export",
+        help_text="Devices CSV straight from the Vocera Administration Console (header row optional)",
+    )
+    endpoint_type = DynamicModelChoiceField(
+        queryset=EndpointType.objects.all(),
+        label="Fallback endpoint type",
+        help_text="Badge type is detected from the serial number; this is used for new badges "
+        "whose serial pattern is not recognised (existing endpoints keep their type)",
+    )
+    site = DynamicModelChoiceField(
+        queryset=Site.objects.all(),
+        help_text="Assigned to new endpoints (existing endpoints keep theirs)",
+    )
+    skip_decommissioned = forms.BooleanField(
+        required=False,
+        label="Skip Retired / RMA'ed",
+        help_text="Do not import badges whose Vocera status maps to Decommissioned",
+    )
+    dry_run = forms.BooleanField(
+        required=False,
+        initial=True,
+        label="Dry run",
+        help_text="Preview the changes without writing anything",
+    )

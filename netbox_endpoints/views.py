@@ -1,8 +1,10 @@
 """Views for NetBox Endpoints plugin."""
 
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.db.models import Count
 from django.http import HttpResponse
+from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.views import View
 from netbox.views import generic
@@ -17,9 +19,11 @@ from .forms import (
     EndpointTypeFilterForm,
     EndpointTypeForm,
     EndpointTypeImportForm,
+    VoceraImportForm,
 )
 from .models import Endpoint, EndpointType
 from .tables import EndpointTable, EndpointTypeTable
+from .vocera import STATUS_MAP, decode, run_import
 
 #
 # EndpointType Views
@@ -109,6 +113,7 @@ class EndpointListView(generic.ObjectListView):
     table = EndpointTable
     filterset = EndpointFilterSet
     filterset_form = EndpointFilterForm
+    template_name = "netbox_endpoints/endpoint_list.html"
 
 
 class EndpointView(generic.ObjectView):
@@ -183,3 +188,44 @@ class WidgetEndpointsSummaryContentView(LoginRequiredMixin, View):
                 request=request,
             )
         )
+
+
+class VoceraImportView(PermissionRequiredMixin, View):
+    """Import a Vocera device export as-is: create new endpoints, update existing ones by MAC."""
+
+    permission_required = ("netbox_endpoints.add_endpoint", "netbox_endpoints.change_endpoint")
+    template_name = "netbox_endpoints/vocera_import.html"
+    preview_limit = 25
+
+    def get(self, request):
+        return render(request, self.template_name, {"form": VoceraImportForm(), "status_map": STATUS_MAP})
+
+    def post(self, request):
+        form = VoceraImportForm(request.POST, request.FILES)
+        context = {"form": form, "status_map": STATUS_MAP}
+        if form.is_valid():
+            cd = form.cleaned_data
+            dry_run = cd["dry_run"]
+            result = run_import(
+                decode(cd["csv_file"].read()),
+                endpoint_type=cd["endpoint_type"],
+                site=cd["site"],
+                skip_decommissioned=cd["skip_decommissioned"],
+                commit=not dry_run,
+            )
+            context.update(
+                {
+                    "result": result,
+                    "dry_run": dry_run,
+                    "created_preview": result.created[: self.preview_limit],
+                    "updated_preview": result.updated[: self.preview_limit],
+                    "errors_preview": result.errors[:100],
+                }
+            )
+            if not dry_run:
+                messages.success(
+                    request,
+                    f"Vocera import: {len(result.created)} created, {len(result.updated)} updated, "
+                    f"{result.unchanged} unchanged, {len(result.errors)} errors",
+                )
+        return render(request, self.template_name, context)

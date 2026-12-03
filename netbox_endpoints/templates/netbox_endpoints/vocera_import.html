@@ -1,0 +1,122 @@
+{% extends 'generic/_base.html' %}
+{% load form_helpers %}
+
+{% block title %}Import from Vocera{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col col-md-12 col-lg-10 offset-lg-1">
+
+    {% if result %}
+    <div class="card mb-3">
+      <h2 class="card-header">
+        {% if dry_run %}Dry run: nothing was written{% else %}Import complete{% endif %}
+      </h2>
+      <div class="card-body">
+        <p>
+          <span class="badge text-bg-secondary">{{ result.rows }} rows</span>
+          <span class="badge text-bg-success">{{ result.created|length }} {% if dry_run %}to create{% else %}created{% endif %}</span>
+          <span class="badge text-bg-primary">{{ result.updated|length }} {% if dry_run %}to update{% else %}updated{% endif %}</span>
+          <span class="badge text-bg-secondary">{{ result.unchanged }} unchanged</span>
+          {% if result.skipped %}<span class="badge text-bg-secondary">{{ result.skipped }} skipped</span>{% endif %}
+          {% if result.duplicates %}<span class="badge text-bg-warning">{{ result.duplicates }} duplicate MACs (last row wins)</span>{% endif %}
+          {% if result.errors %}<span class="badge text-bg-danger">{{ result.errors|length }} errors</span>{% endif %}
+        </p>
+        {% if result.type_counts %}
+        <p class="mb-1"><strong>Types for new badges:</strong>
+          {% for model, count in result.type_counts.items %}{{ model }} ({{ count }}){% if not forloop.last %}, {% endif %}{% endfor %}
+          {% if result.fallback_count %}&mdash; <span class="text-warning">{{ result.fallback_count }} used the fallback type (serial not recognised)</span>{% endif %}
+        </p>
+        {% endif %}
+        <p class="mb-1"><strong>Vocera statuses imported:</strong>
+          {% for status, count in result.status_counts.items %}{{ status }} ({{ count }}){% if not forloop.last %}, {% endif %}{% endfor %}
+        </p>
+        {% if dry_run and result.created or dry_run and result.updated %}
+        <p class="text-muted mb-0">Re-upload the file with <em>Dry run</em> unticked to apply.</p>
+        {% endif %}
+        {% if not dry_run %}
+        <p class="text-muted mb-0">Bulk import: these changes are not written to the changelog.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if errors_preview %}
+    <div class="card mb-3">
+      <h2 class="card-header">Errors{% if result.errors|length > errors_preview|length %} (first {{ errors_preview|length }}){% endif %}</h2>
+      <ul class="list-group list-group-flush">
+        {% for err in errors_preview %}<li class="list-group-item text-danger">{{ err }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if created_preview %}
+    <div class="card mb-3">
+      <h2 class="card-header">{% if dry_run %}To create{% else %}Created{% endif %}{% if result.created|length > created_preview|length %} (first {{ created_preview|length }} of {{ result.created|length }}){% endif %}</h2>
+      <table class="table table-hover table-sm mb-0">
+        <thead><tr><th>MAC</th><th>Name</th><th>Serial</th><th>Type</th><th>Status</th><th>Description</th></tr></thead>
+        <tbody>
+          {% for e in created_preview %}
+          <tr><td>{{ e.mac_address }}</td><td>{{ e.name }}</td><td>{{ e.serial }}</td><td>{{ e.endpoint_type.model }}</td><td>{{ e.get_status_display }}</td><td>{{ e.description }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% if updated_preview %}
+    <div class="card mb-3">
+      <h2 class="card-header">{% if dry_run %}To update{% else %}Updated{% endif %}{% if result.updated|length > updated_preview|length %} (first {{ updated_preview|length }} of {{ result.updated|length }}){% endif %}</h2>
+      <table class="table table-hover table-sm mb-0">
+        <thead><tr><th>MAC</th><th>Name</th><th>Serial</th><th>Type</th><th>Status</th><th>Description</th></tr></thead>
+        <tbody>
+          {% for e in updated_preview %}
+          <tr><td>{% if e.pk %}<a href="{{ e.get_absolute_url }}">{{ e.mac_address }}</a>{% else %}{{ e.mac_address }}{% endif %}</td><td>{{ e.name }}</td><td>{{ e.serial }}</td><td>{{ e.endpoint_type.model }}</td><td>{{ e.get_status_display }}</td><td>{{ e.description }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    <form action="" method="post" enctype="multipart/form-data" class="form">
+      {% csrf_token %}
+      <div class="field-group my-3">
+        {% render_field form.csv_file %}
+        {% render_field form.endpoint_type %}
+        {% render_field form.site %}
+        {% render_field form.skip_decommissioned %}
+        {% render_field form.dry_run %}
+      </div>
+      <div class="text-end">
+        <button type="submit" class="btn btn-primary"><i class="mdi mdi-upload"></i> Import</button>
+      </div>
+    </form>
+
+    <div class="card mt-4">
+      <h2 class="card-header">How the Vocera columns are used</h2>
+      <div class="card-body">
+        <p>Upload the export unchanged. Endpoints are matched by MAC address: new MACs are created with the
+          Site above and a badge type detected from the serial number (first letter + length, learned from
+          Vocera badges already in NetBox; unrecognised serials get the fallback type). Existing ones keep their type and site and have serial, name, status,
+          description and comments refreshed.</p>
+        <table class="table table-sm">
+          <thead><tr><th>#</th><th>Vocera column</th><th>Endpoint field</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>MAC Address</td><td>MAC address</td></tr>
+            <tr><td>2</td><td>Serial Number</td><td>Serial</td></tr>
+            <tr><td>3</td><td>Label</td><td>Name</td></tr>
+            <tr><td>4</td><td>Status</td><td>Status (see below)</td></tr>
+            <tr><td>5</td><td>Tracking Date</td><td class="text-muted">ignored</td></tr>
+            <tr><td>6</td><td>Owner</td><td>Description</td></tr>
+            <tr><td>7</td><td>Notes</td><td>Comments</td></tr>
+            <tr><td>8&ndash;10</td><td>Site, Shared Device?, Disable Device?</td><td class="text-muted">ignored</td></tr>
+          </tbody>
+        </table>
+        <p class="mb-1"><strong>Status mapping:</strong></p>
+        <p class="mb-0">{% for vocera, netbox in status_map.items %}{{ vocera|title }} &rarr; {{ netbox|title }}{% if not forloop.last %} &middot; {% endif %}{% endfor %}</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

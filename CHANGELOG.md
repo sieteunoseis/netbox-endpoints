@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-03
+
+### Added
+- **Import from Vocera** page (Endpoints menu button, `/plugins/endpoints/import/vocera/`): upload the Vocera Administration Console device export unchanged (headerless 10-column CSV; a header row is detected and skipped), pick the Site (and a fallback Endpoint Type) for new endpoints, preview with dry run, then create new endpoints and update existing ones matched by MAC
+- Badge type auto-detected from the serial number (first letter + length, learned from Vocera badges already in NetBox, e.g. K/H/J→B3000n, E/F/G→B3000, S→V5000); unrecognised serials use the fallback type
+- **Import from Vocera** button on the Endpoints list page
+- Vocera status mapping: Active→Active; Spare/Unregistered→Staged; Lost/Pending RMA/Sent for Repair/Received for Repair→Offline; Retired/RMA'ed→Decommissioned; optional skip of Retired/RMA'ed
+- Uses bulk create/update for large exports (12k+ rows); these writes are not recorded in the changelog
+
 ## [0.3.1] - 2026-12-02
 
 ### Fixed
