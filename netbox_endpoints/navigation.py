@@ -26,12 +26,6 @@ _menu = PluginMenu(
                             icon_class="mdi mdi-upload",
                             permissions=["netbox_endpoints.add_endpoint"],
                         ),
-                        PluginMenuButton(
-                            link="plugins:netbox_endpoints:endpoint_vocera_import",
-                            title="Import from Vocera",
-                            icon_class="mdi mdi-badge-account",
-                            permissions=["netbox_endpoints.add_endpoint", "netbox_endpoints.change_endpoint"],
-                        ),
                     ),
                 ),
                 PluginMenuItem(

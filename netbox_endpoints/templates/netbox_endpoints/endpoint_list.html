@@ -1,7 +1,7 @@
 {% extends 'generic/object_list.html' %}
 
 {% block extra_controls %}
-  {% if perms.netbox_endpoints.add_endpoint and perms.netbox_endpoints.change_endpoint %}
+  {% if vocera_configured and perms.netbox_endpoints.add_endpoint and perms.netbox_endpoints.change_endpoint %}
     <a href="{% url 'plugins:netbox_endpoints:endpoint_vocera_import' %}" class="btn btn-cyan">
       <i class="mdi mdi-badge-account" aria-hidden="true"></i> Import from Vocera
     </a>

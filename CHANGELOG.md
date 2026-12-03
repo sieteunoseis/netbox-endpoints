@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-03
+
+### Changed
+- **Import from Vocera** button on the Endpoints list only shows when an Endpoint Type has a Vocera manufacturer
+- Removed the Import from Vocera icon from the sidebar menu (the list-page button replaces it)
+
 ## [0.4.0] - 2026-12-03
 
 ### Added

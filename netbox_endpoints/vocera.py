@@ -42,6 +42,11 @@ BATCH_SIZE = 1000
 VOCERA_MAC_PREFIX = "00:09:EF"  # Vocera OUI
 
 
+def vocera_configured():
+    """True if any endpoint type's manufacturer is Vocera."""
+    return EndpointType.objects.filter(manufacturer__name__icontains="vocera").exists()
+
+
 def serial_key(serial):
     """Badge-model fingerprint of a Vocera serial: first letter + length.
 

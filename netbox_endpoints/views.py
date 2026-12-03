@@ -23,7 +23,7 @@ from .forms import (
 )
 from .models import Endpoint, EndpointType
 from .tables import EndpointTable, EndpointTypeTable
-from .vocera import STATUS_MAP, decode, run_import
+from .vocera import STATUS_MAP, decode, run_import, vocera_configured
 
 #
 # EndpointType Views
@@ -114,6 +114,9 @@ class EndpointListView(generic.ObjectListView):
     filterset = EndpointFilterSet
     filterset_form = EndpointFilterForm
     template_name = "netbox_endpoints/endpoint_list.html"
+
+    def get_extra_context(self, request):
+        return {"vocera_configured": vocera_configured()}
 
 
 class EndpointView(generic.ObjectView):
